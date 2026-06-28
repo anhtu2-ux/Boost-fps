@@ -1,0 +1,111 @@
+-- [[ SIÊU SCRIPT BOOST FPS, GIẢM NHIỆT & HIỂN THỊ FPS ]] --
+
+-- 1. TẠO GIAO DIỆN HIỂN THỊ FPS (2D GUI)
+local CoreGui = game:GetService("CoreGui")
+local RunService = game:GetService("RunService")
+
+-- Xóa bảng cũ nếu bạn có lỡ chạy script 2 lần
+if CoreGui:FindFirstChild("FPS_Counter_Screen") then
+    CoreGui.FPS_Counter_Screen:Destroy()
+end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "FPS_Counter_Screen"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = CoreGui
+
+local FpsLabel = Instance.new("TextLabel")
+FpsLabel.Name = "FpsLabel"
+FpsLabel.Size = UDim2.new(0, 140, 0, 35)
+FpsLabel.Position = UDim2.new(0, 10, 0, 10) -- Vị trí góc trên bên trái màn hình
+FpsLabel.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+FpsLabel.BackgroundTransparency = 0.5 -- Nền đen trong suốt để dễ nhìn
+FpsLabel.TextColor3 = Color3.fromRGB(0, 255, 128) -- Màu xanh lá gaming
+FpsLabel.TextSize = 16
+FpsLabel.Font = Enum.Font.RobotoMono -- Font chữ dạng số điện tử
+FpsLabel.TextXAlignment = Enum.TextXAlignment.Center
+FpsLabel.Parent = ScreenGui
+
+-- Bo góc cho bảng FPS nhìn cho đẹp
+local UICorner = Instance.new("UICorner")
+UICorner.CornerRadius = UDim.new(0, 6)
+UICorner.Parent = FpsLabel
+
+-- Hàm tính toán và cập nhật FPS liên tục
+local fpsCount = 0
+RunService.RenderStepped:Connect(function(deltaTime)
+    fpsCount = math.round(1 / deltaTime)
+    FpsLabel.Text = "FPS: " .. tostring(fpsCount)
+    
+    -- Tự động đổi màu chữ nếu FPS quá thấp (Dưới 30 FPS sẽ chuyển sang màu đỏ cảnh báo)
+    if fpsCount < 30 then
+        FpsLabel.TextColor3 = Color3.fromRGB(255, 85, 85)
+    else
+        FpsLabel.TextColor3 = Color3.fromRGB(0, 255, 128)
+    end
+end)
+
+
+-- 2. HỆ THỐNG TỐI ƯU HÓA ĐỒ HỌA (BOOST FPS)
+game:GetService("StarterGui"):SetCore("SendNotification", {
+    Title = "FPS Booster Active",
+    Text = "Đang tối ưu hóa đồ họa và hiển thị FPS...",
+    Duration = 4
+})
+
+local Lighting = game:GetService("Lighting")
+local Terrain = game:GetService("Workspace"):FindFirstChildOfClass("Terrain")
+
+-- Cấu hình Terrain về mức thấp nhất
+if Terrain then
+    Terrain.WaterWaveSize = 0
+    Terrain.WaterWaveSpeed = 0
+    Terrain.WaterReflectance = 0
+    Terrain.WaterTransparency = 0
+end
+
+-- Tắt shadow và các hiệu ứng Lighting nặng
+Lighting.GlobalShadows = false
+Lighting.FogEnd = 9e9
+Lighting.Brightness = 1
+
+for _, effect in pairs(Lighting:GetChildren()) do
+    if effect:IsA("BlurEffect") or effect:IsA("SunRaysEffect") or effect:IsA("ColorCorrectionEffect") or effect:IsA("BloomEffect") or effect:IsA("DepthOfFieldEffect") then
+        effect:Destroy()
+    end
+end
+
+-- Hàm làm phẳng vật thể và xóa hiệu ứng hạt/3D
+local function OptimizeObject(obj)
+    if obj:IsA("BasePart") and not obj:IsA("MeshPart") then
+        obj.Material = Enum.Material.SmoothPlastic
+        obj.Reflectance = 0
+    elseif obj:IsA("MeshPart") then
+        obj.Material = Enum.Material.SmoothPlastic
+        obj.Reflectance = 0
+    end
+
+    if obj:IsA("ParticleEmitter") or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then
+        obj.Enabled = false
+    end
+
+    if obj:IsA("Decal") or obj:IsA("Texture") then
+        obj:Destroy()
+    end
+end
+
+-- Tối ưu hóa các object hiện tại
+for _, obj in pairs(game:GetDescendants()) do
+    OptimizeObject(obj)
+end
+
+-- Tự động tối ưu hóa các chiêu thức/vật thể mới sinh ra
+game:GetDescendantsInstanceAddedSignal():Connect(function(obj)
+    task.wait()
+    if obj and obj.Parent then
+        OptimizeObject(obj)
+    end
+end)
+
+-- Ép cài đặt render của Roblox xuống mức thấp nhất
+settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
